@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">极暗·调光</string>
+    <string name="title">极暗·调光</string>
+    <string name="subtitle">ROOT 调光 · 突破系统亮度下限</string>
+    <string name="dim_label">暗化强度</string>
+    <string name="dim_hint">拖动实时预览 · 越右越暗</string>
+    <string name="btn_max">拉到最暗</string>
+    <string name="btn_restore">一键还原默认亮度</string>
+    <string name="stat_system">系统亮度</string>
+    <string name="stat_panel">面板亮度</string>
+    <string name="stat_overlay">遮罩强度</string>
+    <string name="stat_guard">卸载看护</string>
+    <string name="overlay_on">遮罩 开</string>
+    <string name="overlay_off">遮罩 关</string>
+    <string name="root_ok">Root 已获取</string>
+    <string name="root_no">未获取 Root · 仅遮罩可用</string>
+    <string name="guard_on">运行中 · 卸载自动还原</string>
+    <string name="guard_off">未运行</string>
+</resources>

@@ -1,0 +1,14 @@
+# 构建产物
+build/
+gen/
+obj/
+dexout/
+
+# 签名密钥（不要提交）
+*.jks
+*.keystore
+
+# 系统/编辑器
+.DS_Store
+*.swp
+.idea/
