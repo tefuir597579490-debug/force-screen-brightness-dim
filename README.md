@@ -1,30 +1,86 @@
-# 极暗 · Root 调光（com.yg.superdim）
+# 极暗·调光（强制屏幕亮度调暗）
 
-把手机亮度压到系统亮度条下限以下，并可一键还原到本机原始亮度。
+一款 Android 调光应用：在**已 root** 的设备上，把屏幕亮度压到**系统亮度条下限以下**，并提供**卸载自动还原**。
+
+![界面](screenshot.png)
+
+---
 
 ## 功能
-- **滑条实时预览**：拖动「暗化强度」滑条（0%–100%），屏幕立刻跟着变暗/变亮，松手定稿。
-- **三层同时压暗**
-  1. 硬件：root 直写 `/sys/class/backlight/*` 的 `brightness`，可写时把 `min_brightness` 降到 1；
-  2. 系统：root 写 `settings put system screen_brightness_mode 0` + `screen_brightness`；
-  3. 软件：全屏黑色半透明遮罩（alpha 0–210），任何机型兜底。
-- **一键还原默认亮度**：写回首次运行备份的 `brightness` / `min_brightness` / `screen_brightness` / `screen_brightness_mode`，并关闭遮罩。
-- **卸载自动还原**：root 侧常驻一个独立看护进程（uid 0，不随应用卸载被杀），轮询 `pm path com.yg.superdim`；包一消失就把备份的亮度值写回 sysfs 与系统设置，然后自删。开机后由 `BootReceiver` 重新拉起看护。
-- 无 root 时自动降级为「仅软件遮罩」。
 
-## 安装与权限
-1. 安装 `build/superdim.apk`。
-2. 授予：root（Magisk/KernelSU 弹窗）、悬浮窗（用于遮罩）。
-3. 首次运行自动备份当前亮度为「原始值」。
+- **三层同时压暗**，互相兜底
+  1. **硬件层**：root 直写 `/sys/class/backlight/*/brightness`，可写时把 `min_brightness` 降到 1
+  2. **系统层**：root 写 `settings put system screen_brightness_mode 0` + `screen_brightness`
+  3. **软件层**：全屏黑色半透明遮罩（alpha 0–250），任何机型都有效的保底
+- **滑条实时预览**：拖动「暗化强度」立刻看到明暗变化，松手定稿
+- **全屏遮罩**：铺满整块屏幕（含顶部状态栏区域与底部导航栏区域）
+- **一键还原默认亮度**：写回首次运行备份的原始值，并关闭遮罩
+- **卸载自动还原**：root 侧常驻独立看护进程，应用被卸载时自动把亮度写回原始值后自删
+- **深色简约 UI**：实时同步显示系统亮度 / 面板亮度 / 遮罩强度
+
+---
+
+## 安装
+
+- 下载 `superdim-v1.0.apk`（仓库根目录，或见 [Releases](../../releases)）
+- 安装后首次运行需授予：
+  1. **Root**（Magisk / KernelSU 弹窗）
+  2. **悬浮窗**（用于全屏遮罩）
+  3. **修改系统设置**（可选，root 下非必需）
+
+---
+
+## 使用方法
+
+1. 打开应用，等待 root 检测与背光扫描完成
+2. 拖动「暗化强度」滑条：越往右越暗，拖动过程实时预览
+3. 「拉到最暗」一键到最大暗化；「遮罩 开/关」单独开关软件遮罩
+4. 需要恢复时点「一键还原默认亮度」
+
+---
+
+## 实现原理
+
+### 为什么系统亮度条压不下去
+Android 的 `screen_brightness`（0–255）由系统映射到面板亮度区间。以本例设备为例，映射大致为
+`2 → 40`、`255 → 260`（面板 `max_brightness = 4094`）。系统下限被固定在面板 40，
+**亮度条本身永远到不了 40 以下**。
+
+### 怎么突破
+- **root 直写 sysfs**：绕过系统映射，直接把面板 `brightness` 写到 1（实测 0–4094 均可写入）
+- **软件遮罩**：叠加一层半透明黑色，等效亮度可进一步降低，且不依赖 ROM
+
+### 卸载自动还原
+应用被卸载时自身进程也会消失，因此用 root 起一个**独立看护进程**（uid 0，不随应用卸载被杀），
+轮询 `pm path com.yg.superdim`；包一旦消失，就把备份的亮度值写回 sysfs 与系统设置，然后自删。
+手机重启后若应用仍在，`BootReceiver` 会重新拉起看护进程。
+
+---
 
 ## 构建
+
+无需 Gradle，使用 Android SDK 命令行工具：
+
 ```bash
 ./build.sh        # 产物 build/superdim.apk
 ```
-工具链：aapt2 → javac → d8 → zipalign → apksigner（无需 Gradle）。
 
-## 说明
-- 「一键还原」还原的是**亮度相关设置到本机原始状态**，不清空数据、不恢复出厂。
-- 卸载看护进程依赖 root：手机重启后若应用仍在，`BootReceiver` 会重新拉起；若手机在应用被卸载前长时间重启且未拿到 root 授权，看护可能未运行。无 root 时硬件层不会被改动，遮罩随应用卸载自动消失，等价于自动还原。
-- 部分 ROM 的 framework 会把 `screen_brightness` 夹回系统最小值，此时以软件遮罩的压暗为准。
-- OLED 极低亮度下可能出现低频 PWM 频闪，请适度使用。
+依赖：`aapt2`、`javac`、`d8`、`zipalign`、`apksigner`（Android SDK build-tools / platforms）。
+
+> 签名密钥 `superdim.jks` 不随仓库分发；首次构建会自动生成。
+
+---
+
+## 注意事项
+
+- **需要 root**；无 root 时仅软件遮罩可用
+- 部分 ROM 的 framework 会把 `screen_brightness` 夹回系统最小值，此时以软件遮罩的压暗为准
+- OLED 屏幕在极低亮度下可能出现低频 PWM 频闪，请适度使用
+- 卸载看护依赖 root：若手机重启后未拿到 root 授权，看护可能未运行；无 root 时硬件层不会被改动，遮罩随卸载自动消失
+- 状态栏图标由 SystemUI 绘制在应用遮罩之上，第三方应用无法压暗图标本身
+
+---
+
+## 许可
+
+仅供学习与研究使用。
